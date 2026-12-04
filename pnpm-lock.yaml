@@ -187,7 +187,7 @@ importers:
     dependencies:
       '@anthropic-ai/sdk':
         specifier: ^1.12.0
-        version: 1.16.0(zod@4.6.6)
+        version: 1.17.0(zod@4.6.6)
       '@fontsource/jetbrains-mono':
         specifier: ^5.3.0
         version: 5.3.0
@@ -249,8 +249,8 @@ importers:
 
 packages:
 
-  '@anthropic-ai/sdk@1.16.0':
-    resolution: {integrity: sha512-cznGnPGLEixzaTsH7h06/k2Bq3ZwE8KqP5j/bZrQ4fYv13SQUqu/dAEuGaK233sW1JPIzmWLr7zE51U0WNhIHQ==}
+  '@anthropic-ai/sdk@1.17.0':
+    resolution: {integrity: sha512-5rVmx+2NYKv1UBMyG0kmPsG3IBcxeynpXfQexIZYiWeZZRsE2fP0/S9LQy/yCJ97yVkyj4r3sAheQ0WQHd8NjQ==}
     hasBin: true
     peerDependencies:
       zod: ^3.25.0 || ^4.0.0
@@ -2181,7 +2181,7 @@ packages:
 
 snapshots:
 
-  '@anthropic-ai/sdk@1.16.0(zod@4.6.6)':
+  '@anthropic-ai/sdk@1.17.0(zod@4.6.6)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       json-schema-to-ts: 3.1.1
