@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.70.2",
-    "@cloudflare/vitest-plugin": "1.10.3",
+    "@cloudflare/vitest-plugin": "1.10.4",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "26.6.11",
     "@typescript/native": "npm:typescript@7.0.2",
