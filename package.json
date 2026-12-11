@@ -39,7 +39,7 @@
     "@cloudflare/vite-plugin": "1.70.2",
     "@cloudflare/vitest-plugin": "1.11.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitest/coverage-istanbul": "5.1.2",
     "oxfmt": "0.80.0",
