@@ -43,7 +43,13 @@
     <div class="activity-page-heading">
       <div>
         <span class="panel-kicker">working log</span>
-        <h2>{activityRange === "day" ? "last day" : activityRange === "week" ? "last week" : "last month"}</h2>
+        <h2>
+          {activityRange === "day"
+            ? "last day"
+            : activityRange === "week"
+              ? "last week"
+              : "last month"}
+        </h2>
       </div>
       <nav class="range-toggle" aria-label="Activity range">
         {#each activityRanges as range}
@@ -83,18 +89,34 @@
           {:else if activity.summary?.state === "warming"}
             <p class="muted">Summarizing work across repositories.</p>
           {:else}
-            <p class="muted">{activity.summary?.message ?? "Not enough recent work to summarize."}</p>
+            <p class="muted">
+              {activity.summary?.message ?? "Not enough recent work to summarize."}
+            </p>
           {/if}
         </div>
       </div>
 
       <div class="activity-overview-metrics" aria-label="Activity totals">
-        <div><strong>{numberFormat.format(activity.totals.repositories)}</strong><span>repositories</span></div>
-        <div><strong>{numberFormat.format(activity.totals.commits)}</strong><span>commits</span></div>
-        <div><strong>{numberFormat.format(activity.totals.pullRequests)}</strong><span>pull requests</span></div>
+        <div>
+          <strong>{numberFormat.format(activity.totals.repositories)}</strong><span>
+            repositories
+          </span>
+        </div>
+        <div>
+          <strong>{numberFormat.format(activity.totals.commits)}</strong><span>commits</span>
+        </div>
+        <div>
+          <strong>{numberFormat.format(activity.totals.pullRequests)}</strong><span>
+            pull requests
+          </span>
+        </div>
         <div><strong>{numberFormat.format(activity.totals.issues)}</strong><span>issues</span></div>
-        <div><strong>{numberFormat.format(activity.totals.comments)}</strong><span>comments</span></div>
-        <div><strong>{numberFormat.format(activity.totals.releases)}</strong><span>releases</span></div>
+        <div>
+          <strong>{numberFormat.format(activity.totals.comments)}</strong><span>comments</span>
+        </div>
+        <div>
+          <strong>{numberFormat.format(activity.totals.releases)}</strong><span>releases</span>
+        </div>
       </div>
       <small class="activity-meta">{activityMeta(activity)}</small>
       {#if activityError}
@@ -116,11 +138,11 @@
                 <a class="activity-repository-name" href={repoDetailPath(repo.fullName)}>
                   {repo.fullName}
                 </a>
-                <span
-                  >{numberFormat.format(repo.events)} activity {repo.events === 1
-                    ? "item"
-                    : "items"} · last active {relativeDate(repo.lastActiveAt)}</span
-                >
+                <span>
+                  {numberFormat.format(repo.events)} activity
+                  {repo.events === 1 ? "item" : "items"} · last active
+                  {relativeDate(repo.lastActiveAt)}
+                </span>
               </div>
               <a class="activity-repository-open" href={repo.url} target="_blank" rel="noreferrer">
                 GitHub ↗
@@ -139,8 +161,8 @@
 
             <div class="activity-repository-summary">
               <span class="panel-kicker">AI summary</span>
-                  {#if repositorySummary(repo.fullName)}
-                    <p>{repositorySummary(repo.fullName)}</p>
+              {#if repositorySummary(repo.fullName)}
+                <p>{repositorySummary(repo.fullName)}</p>
               {:else if activity.summary?.state === "warming"}
                 <p class="muted">Summarizing this repository.</p>
               {:else}
@@ -151,20 +173,24 @@
             <details class="activity-event-details">
               <summary>
                 <span>event log</span>
-                    <small>{repositoryEvents(repo.fullName).length} grouped entries</small>
+                <small>{repositoryEvents(repo.fullName).length} grouped entries</small>
               </summary>
               <div class="activity-event-list">
-                    {#each repositoryEvents(repo.fullName) as event (event.id)}
+                {#each repositoryEvents(repo.fullName) as event (event.id)}
                   {#if event.url}
                     <a href={event.url} target="_blank" rel="noreferrer">
-                      <span class={`activity-kind kind-${event.kind}`}>{activityKindLabel(event.kind)}</span>
+                      <span class={`activity-kind kind-${event.kind}`}>
+                        {activityKindLabel(event.kind)}
+                      </span>
                       <strong>{event.title}</strong>
                       {#if event.count > 1}<small>×{event.count}</small>{/if}
                       <time datetime={event.createdAt}>{relativeDate(event.createdAt)}</time>
                     </a>
                   {:else}
                     <div>
-                      <span class={`activity-kind kind-${event.kind}`}>{activityKindLabel(event.kind)}</span>
+                      <span class={`activity-kind kind-${event.kind}`}>
+                        {activityKindLabel(event.kind)}
+                      </span>
                       <strong>{event.title}</strong>
                       {#if event.count > 1}<small>×{event.count}</small>{/if}
                       <time datetime={event.createdAt}>{relativeDate(event.createdAt)}</time>

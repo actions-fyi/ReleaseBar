@@ -92,7 +92,11 @@
       <strong>unavailable</strong>
       <small>{trustProfileError}</small>
     {:else if trustProfile}
-      <div class="trust-snapshot-score" title={ownerSignalTooltip(trustProfile)} aria-label={`${ownerSignalLabel(trustProfile)} ${trustProfile.score}: ${ownerSignalTooltip(trustProfile)}`}>
+      <div
+        class="trust-snapshot-score"
+        title={ownerSignalTooltip(trustProfile)}
+        aria-label={`${ownerSignalLabel(trustProfile)} ${trustProfile.score}: ${ownerSignalTooltip(trustProfile)}`}
+      >
         <span class="panel-kicker">{ownerSignalLabel(trustProfile)}</span>
         <strong>{trustProfile.score}</strong>
         <small class={`audience-tier tier-${trustProfile.tier}`}>{trustProfile.tier}</small>
@@ -121,7 +125,14 @@
 {#if showTrustProfile && ownerTab === "trust"}
   <section class="trust-panel" aria-label={`GitHub ${ownerSignalLabel()} profile`}>
     <div class="panel-heading">
-      <div title={ownerSignalTooltip(trustProfile)} aria-label={trustProfile ? `${ownerSignalLabel(trustProfile)} ${trustProfile.score}: ${ownerSignalTooltip(trustProfile)}` : ownerSignalTooltip(trustProfile)}>
+      <div
+        title={ownerSignalTooltip(trustProfile)}
+        aria-label={
+          trustProfile
+            ? `${ownerSignalLabel(trustProfile)} ${trustProfile.score}: ${ownerSignalTooltip(trustProfile)}`
+            : ownerSignalTooltip(trustProfile)
+        }
+      >
         <span class="panel-kicker">{ownerSignalTabLabel()}</span>
         <h2>{trustProfile ? `${trustProfile.score}` : "loading"}</h2>
       </div>
@@ -175,7 +186,9 @@
                 <small>{factor.detail}</small>
               </span>
               <span class="factor-value">{factor.value}/{factor.maxValue}</span>
-              <b style={`--factor-width: ${Math.min(100, Math.round((factor.value / Math.max(1, factor.maxValue)) * 100))}%`}></b>
+              <b
+                style={`--factor-width: ${Math.min(100, Math.round((factor.value / Math.max(1, factor.maxValue)) * 100))}%`}
+              ></b>
               <em class="factor-impact">{factorContribution(factor.weightedValue)}</em>
             </div>
           {/each}
@@ -190,7 +203,9 @@
             <a href={repoDetailPath(repo.fullName)}>
               <span>
                 <strong>{repo.fullName}</strong>
-                <small>{repo.language || repo.topics.slice(0, 2).join(", ") || "public repo"}</small>
+                <small>
+                  {repo.language || repo.topics.slice(0, 2).join(", ") || "public repo"}
+                </small>
               </span>
               <span>{numberFormat.format(repo.stars)} stars</span>
             </a>
@@ -209,7 +224,10 @@
           <span>@{org.login}</span>
         {/each}
       </div>
-      <small class="activity-meta">{trustProfileMeta(trustProfile)} · public {trustProfile.type === "org" ? "organization" : "profile"} signals only</small>
+      <small class="activity-meta">
+        {trustProfileMeta(trustProfile)} · public
+        {trustProfile.type === "org" ? "organization" : "profile"} signals only
+      </small>
     {:else}
       <p class="activity-text muted">{ownerSignalDescription()} will appear here when available.</p>
     {/if}
@@ -247,16 +265,26 @@
     {:else if activityError}
       <p class="activity-text muted">{activityError}</p>
     {:else}
-      <p class="activity-text muted">Recent work will appear here when GitHub returns enough signal.</p>
+      <p class="activity-text muted">
+        Recent work will appear here when GitHub returns enough signal.
+      </p>
     {/if}
 
     {#if activity}
       <div class="activity-digest">
         <div class="activity-stats" aria-label="Activity totals">
-          <span><strong>{numberFormat.format(activity.totals.commits)}</strong><small>commits</small></span>
-          <span><strong>{numberFormat.format(activity.totals.pullRequests)}</strong><small>PRs</small></span>
-          <span><strong>{numberFormat.format(activity.totals.issues)}</strong><small>issues</small></span>
-          <span><strong>{numberFormat.format(activity.totals.comments)}</strong><small>comments</small></span>
+          <span>
+            <strong>{numberFormat.format(activity.totals.commits)}</strong><small>commits</small>
+          </span>
+          <span>
+            <strong>{numberFormat.format(activity.totals.pullRequests)}</strong><small>PRs</small>
+          </span>
+          <span>
+            <strong>{numberFormat.format(activity.totals.issues)}</strong><small>issues</small>
+          </span>
+          <span>
+            <strong>{numberFormat.format(activity.totals.comments)}</strong><small>comments</small>
+          </span>
         </div>
         {#if activity.repositories.length > 0}
           <div class="activity-repos" aria-label="Most active repositories">
