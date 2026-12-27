@@ -4,7 +4,7 @@ ReleaseBar keeps public dashboard data warm with a small scheduler on the Cloudf
 
 ## Runtime Pieces
 
-- Cloudflare cron runs every 15 minutes from `wrangler.jsonc`.
+- Cloudflare cron runs every 15 minutes from `cloudflare.config.ts`.
 - The D1 database `DB` stores the refresh targets with the index of the owners and repositories each one shows, the refresh jobs with their immutable snapshots and delivery records, the immutable profile snapshots, and the scheduler state (`migrations/0001_refresh.sql`, [the data model](data-model.md)).
 - It also stores the shared owner metadata/count snapshots, one row per owner, including repositories that turned private or were removed (`migrations/0003_registry.sql`); a change is written only if the row is still the one that was read.
 - `DASHBOARD_CACHE` stores visible dashboard snapshots. Audit events are rows of the D1 table `refresh_audit_events`.

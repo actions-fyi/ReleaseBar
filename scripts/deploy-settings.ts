@@ -1,6 +1,6 @@
 // Run by `pnpm run deploy` before the build. It stops a deploy whose RELEASEBAR_* environment
 // variables (Workers Builds build variables) are missing or malformed, and prints the ones that
-// vite.config.ts is about to write into the deployed Wrangler config.
+// vite.config.ts is about to write into the deployed Worker config.
 import { deployConfig, deploySettingNames } from "../shared/deploy-config.ts";
 
 deployConfig({}, process.env);

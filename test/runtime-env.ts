@@ -1,5 +1,5 @@
 // Every test runs the Worker with the env of the Workers runtime: the local KV namespace, D1
-// database, queue, assets and Durable Objects that wrangler.jsonc binds. No binding is faked.
+// database, queue, assets and Durable Objects that cloudflare.config.ts binds. No binding is faked.
 //
 // What a test passes as an env are the variables and secrets of its case, such as GITHUB_TOKEN,
 // and at most a wrapper around a real binding (`observedDatabase`). `testEnv` sets them on the

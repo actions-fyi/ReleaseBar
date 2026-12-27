@@ -12,19 +12,17 @@
     "check:size": "node scripts/check-file-size.mjs",
     "check:store": "node scripts/check-store-boundary.ts",
     "check:static": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run build && pnpm run test",
-    "deploy": "node scripts/deploy-settings.ts && vite build && pnpm run deploy:migrations && wrangler deploy",
-    "deploy:migrations": "wrangler d1 migrations apply DB --remote --config dist/releasebar/wrangler.json",
-    "deploy:preview": "node scripts/deploy-settings.ts && vite build && wrangler versions upload",
+    "deploy": "node scripts/deploy-settings.ts && vite build && pnpm run deploy:migrations && cf deploy --prebuilt",
+    "deploy:migrations": "cf d1 migrations apply $(echo $RELEASEBAR_D1_DATABASE_ID | tr A-Z a-z)",
+    "deploy:preview": "node scripts/deploy-settings.ts && vite build && cf workers versions create --prebuilt",
     "dev": "vite dev --host 127.0.0.1",
-    "dev:worker:real": "wrangler dev --config wrangler.jsonc --remote --port 8787",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "lint": "pnpm run check:size && pnpm run check:store && oxlint .",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "typecheck": "pnpm run types:check && tsc --noEmit && svelte-check --tsconfig ./tsconfig.svelte.json",
-    "types": "wrangler types --config wrangler.jsonc --strict-vars=false",
-    "types:check": "wrangler types --config wrangler.jsonc --strict-vars=false --check"
+    "typecheck": "pnpm run types && tsc --noEmit && svelte-check --tsconfig ./tsconfig.svelte.json",
+    "types": "cf workers types"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
@@ -36,22 +34,22 @@
     "valibot": "^1.5.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.70.2",
+    "@cloudflare/vite-plugin": "2.2.3",
     "@cloudflare/vitest-plugin": "1.13.0",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-istanbul": "5.1.2",
+    "cf": "1.4.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.98.0",
     "svelte-check": "4.8.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.4.4",
-    "vitest": "5.1.2",
-    "wrangler": "4.168.0"
+    "vitest": "5.1.2"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=22.19.0"
   },
   "packageManager": "pnpm@12.30.1"
 }

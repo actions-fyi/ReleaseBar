@@ -1,29 +1,15 @@
-// Builds the Wrangler config a deployment uses from the generic wrangler.jsonc and the deployment's
-// own settings, so no host, account resource or login has to be committed to the repository.
+// Builds the Worker config a deployment uses from the generic cloudflare.config.ts and the
+// deployment's own settings, so no host, account resource or login has to be committed to the
+// repository.
+
+import type { TextBinding, WorkerConfig } from "cf/config";
 
 import { parseWholeNumber, summaryLimitSettings } from "../worker/summary-limits.ts";
 
-export type WranglerRoute = { readonly pattern: string; readonly custom_domain?: boolean };
-
-export type WranglerKvNamespace = { readonly binding: string; readonly id?: string };
-
-export type WranglerD1Database = Readonly<Record<string, unknown>> & {
-  readonly binding: string;
-  readonly database_id?: string;
-};
-
-export type RawWranglerConfig = Readonly<Record<string, unknown>> & {
-  readonly workers_dev?: boolean;
-  readonly routes?: readonly WranglerRoute[];
-  readonly vars?: Readonly<Record<string, string>>;
-  readonly kv_namespaces?: readonly WranglerKvNamespace[];
-  readonly d1_databases?: readonly WranglerD1Database[];
-};
+// The part of the Worker config that a deployment's settings change.
+export type DeployableConfig = Pick<WorkerConfig, "domains" | "env" | "workersDev">;
 
 export type DeploySettings = Readonly<Record<string, string | undefined>>;
-
-// The D1 binding of wrangler.jsonc whose database RELEASEBAR_D1_DATABASE_ID names.
-export const d1Binding = "DB";
 
 export const deploySettingNames = [
   "RELEASEBAR_DOMAIN",
@@ -75,10 +61,14 @@ function isHttpsUrl(value: string): boolean {
   return URL.canParse(value) && new URL(value).protocol === "https:";
 }
 
+function text(value: string): TextBinding {
+  return { type: "text", value };
+}
+
 // The Worker vars for the summary limits whose build variables are set, checked against
 // their bounds.
-function summaryLimitVars(settings: DeploySettings): Record<string, string> {
-  const vars: Record<string, string> = {};
+function summaryLimitVars(settings: DeploySettings): Record<string, TextBinding> {
+  const vars: Record<string, TextBinding> = {};
   for (const { variable, buildVariable, min, max } of summaryLimitSettings) {
     const raw = settings[buildVariable]?.trim() ?? "";
     if (!raw) continue;
@@ -86,7 +76,7 @@ function summaryLimitVars(settings: DeploySettings): Record<string, string> {
     if (value === null || value < min || value > max) {
       throw new Error(`${buildVariable} must be a whole number from ${min} to ${max}`);
     }
-    vars[variable] = String(value);
+    vars[variable] = text(String(value));
   }
   return vars;
 }
@@ -96,7 +86,10 @@ export function hasDeploySettings(settings: DeploySettings): boolean {
   return deploySettingNames.some((name) => setting(settings, name));
 }
 
-export function deployConfig(base: RawWranglerConfig, settings: DeploySettings): RawWranglerConfig {
+export function deployConfig<Config extends DeployableConfig>(
+  base: Config,
+  settings: DeploySettings,
+): Config & DeployableConfig {
   const domain = setting(settings, "RELEASEBAR_DOMAIN").toLowerCase();
   const kvId = setting(settings, "RELEASEBAR_KV_NAMESPACE_ID").toLowerCase();
   const d1Id = setting(settings, "RELEASEBAR_D1_DATABASE_ID").toLowerCase();
@@ -123,41 +116,33 @@ export function deployConfig(base: RawWranglerConfig, settings: DeploySettings):
   // before it drops the deployment's custom domain and admin logins.
   if (!d1Id) {
     throw new Error(
-      "RELEASEBAR_D1_DATABASE_ID is not set, so the deploy would let Wrangler create the D1 " +
+      "RELEASEBAR_D1_DATABASE_ID is not set, so the deploy would let cf create the D1 " +
         "database on its own, outside any jurisdiction, and a jurisdiction can't be added later. " +
-        "Create it with `wrangler d1 create <name> --jurisdiction <jurisdiction>` and set its ID.",
+        "Create it with `cf d1 create --name <name> --jurisdiction <jurisdiction>` and set its ID.",
     );
   }
   if (jurisdiction && !kvId) {
     throw new Error(
       "RELEASEBAR_DO_JURISDICTION is set but RELEASEBAR_KV_NAMESPACE_ID is not, so the deploy " +
         "would create the KV namespace outside that jurisdiction. Create it with " +
-        "`wrangler kv namespace create <name> --jurisdiction <jurisdiction>` and set its ID.",
+        "`cf kv namespaces create --title <name> --jurisdiction <jurisdiction>` and set its ID.",
     );
   }
 
-  const vars: Record<string, string> = {
-    ...base.vars,
-    ...(domain ? { RELEASEDECK_CANONICAL_DOMAIN: domain } : {}),
-    ...(admins ? { ADMIN_LOGINS: admins } : {}),
-    ...(jurisdiction ? { RELEASEBAR_DO_JURISDICTION: jurisdiction } : {}),
-    ...(anthropicBaseUrl ? { ANTHROPIC_BASE_URL: anthropicBaseUrl } : {}),
-    ...summaryLimits,
-  };
-  const kvNamespaces = (base.kv_namespaces ?? []).map((namespace) =>
-    kvId && namespace.binding === "DASHBOARD_CACHE" ? { ...namespace, id: kvId } : namespace,
-  );
-
-  const d1Databases = (base.d1_databases ?? []).map((database) =>
-    database.binding === d1Binding ? { ...database, database_id: d1Id } : database,
-  );
-
+  const { DASHBOARD_CACHE: kv, DB: d1 } = base.env ?? {};
   return {
     ...base,
-    ...(workersDev ? { workers_dev: workersDev === "true" } : {}),
-    ...(domain ? { routes: [{ pattern: domain, custom_domain: true }] } : {}),
-    vars,
-    kv_namespaces: kvNamespaces,
-    d1_databases: d1Databases,
+    ...(workersDev ? { workersDev: workersDev === "true" } : {}),
+    ...(domain ? { domains: [domain] } : {}),
+    env: {
+      ...base.env,
+      ...(kv && kvId ? { DASHBOARD_CACHE: { ...kv, id: kvId } } : {}),
+      ...(d1 ? { DB: { ...d1, id: d1Id } } : {}),
+      ...(domain ? { RELEASEDECK_CANONICAL_DOMAIN: text(domain) } : {}),
+      ...(admins ? { ADMIN_LOGINS: text(admins) } : {}),
+      ...(jurisdiction ? { RELEASEBAR_DO_JURISDICTION: text(jurisdiction) } : {}),
+      ...(anthropicBaseUrl ? { ANTHROPIC_BASE_URL: text(anthropicBaseUrl) } : {}),
+      ...summaryLimits,
+    },
   };
 }

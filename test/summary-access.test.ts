@@ -355,9 +355,9 @@ test("deploy config sets the summary rate limits and rejects values out of bound
       RELEASEBAR_SUMMARY_GLOBAL_DAILY_LIMIT: "200",
     },
   );
-  expect(config.vars).toStrictEqual({
-    SUMMARY_USER_HOURLY_LIMIT: "5",
-    SUMMARY_GLOBAL_DAILY_LIMIT: "200",
+  expect(config.env).toStrictEqual({
+    SUMMARY_USER_HOURLY_LIMIT: { type: "text", value: "5" },
+    SUMMARY_GLOBAL_DAILY_LIMIT: { type: "text", value: "200" },
   });
   for (const value of ["0", "1001", "1,000", "-1", "1e2"]) {
     expect(

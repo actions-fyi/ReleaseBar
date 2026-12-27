@@ -163,7 +163,9 @@ test("push webhooks bypass terminal target backoff before invalidating caches", 
       (message as { delivery?: unknown }).delivery === "delivery-reserved-push",
   );
   expect(requeued).toBe(undefined);
-  const dirty = await testEnv(env).BUILD_COORDINATOR.getByName(key).releaseJob(activeJob.id, true);
+  const dirty = await testEnv(env)
+    .BUILD_COORDINATOR.getByName(key)
+    .releaseJob(activeJob.id ?? "", true);
   expect(dirty?.reason).toBe("webhook:push");
 });
 

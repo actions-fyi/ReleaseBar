@@ -6,9 +6,9 @@ To deploy your own, follow [First deploy](#first-deploy): it is complete by itse
 
 ## Requirements
 
-- Node.js 22.18 or newer; `.nvmrc` names Node.js 26.
+- Node.js 22.19 or newer; `.nvmrc` names Node.js 26.
 - pnpm, in the version `packageManager` of `package.json` pins, using the committed `pnpm-lock.yaml`. `pnpm-workspace.yaml` lists the dependencies whose build scripts may run.
-- A Cloudflare account and Wrangler authentication for remote development or deployment.
+- A Cloudflare account and a `cf` sign-in for deployment.
 - A GitHub token for higher API limits when building real dashboard data locally.
 
 Install dependencies and build the app:
@@ -43,30 +43,22 @@ For the app and the Worker on one server, with hot reload:
 pnpm run dev
 ```
 
-This is `vite dev` with the Cloudflare Vite plugin: the Worker runs in the Workers runtime with local bindings, on `http://127.0.0.1:5173`. It does not receive production secrets unless they are provided through local Wrangler configuration, such as a `.dev.vars` file.
-
-For local code running on Cloudflare with real secrets and remote resources:
-
-```sh
-pnpm run dev:worker:real
-```
-
-This is `wrangler dev --remote` on `http://localhost:8787`, which serves the app and the API from that one origin too. It reads `wrangler.jsonc`, not the config of a build, so the resource IDs of the deployment are not in it.
+This is `vite dev` with the Cloudflare Vite plugin: the Worker runs in the Workers runtime with local bindings, on `http://127.0.0.1:5173`. It does not receive production secrets unless they are provided through a local `.dev.vars` file.
 
 ## First deploy
 
-A deployment needs a Cloudflare account, Wrangler signed in to it (`pnpm exec wrangler login`), and this repository. `eu` below is the jurisdiction the data stays in; use another, or leave `--jurisdiction` and `RELEASEBAR_DO_JURISDICTION` out for none. Decide before creating anything: a jurisdiction can't be added to a resource later.
+A deployment needs a Cloudflare account, `cf` signed in to it (`pnpm exec cf auth login`), and this repository. `eu` below is the jurisdiction the data stays in; use another, or leave `--jurisdiction` and `RELEASEBAR_DO_JURISDICTION` out for none. Decide before creating anything: a jurisdiction can't be added to a resource later.
 
 1. Create the resources. Each command prints what it created:
 
    ```sh
-   pnpm exec wrangler queues create releasebar-refresh --jurisdiction eu
-   pnpm exec wrangler queues create releasebar-refresh-dlq --jurisdiction eu
-   pnpm exec wrangler kv namespace create releasebar-dashboard-cache --jurisdiction eu
-   pnpm exec wrangler d1 create releasebar --jurisdiction eu
+   pnpm exec cf queues create --queue-name releasebar-refresh --jurisdiction eu
+   pnpm exec cf queues create --queue-name releasebar-refresh-dlq --jurisdiction eu
+   pnpm exec cf kv namespaces create --title releasebar-dashboard-cache --jurisdiction eu
+   pnpm exec cf d1 create --name releasebar --jurisdiction eu
    ```
 
-   Note the `id` of the KV namespace (32 hex digits) and the `database_id` of the D1 database, which is a UUID such as `1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d`. The database's **name** (`releasebar`) is not its ID. `pnpm exec wrangler d1 list` shows both.
+   Note the `id` of the KV namespace (32 hex digits) and the `uuid` of the D1 database, which is a UUID such as `1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d`. The database's **name** (`releasebar`) is not its ID. `pnpm exec cf d1 list` shows both.
 
 2. Set the deployment's variables: in the shell for a deploy from your machine, or as **build variables** of Workers Builds (the Worker's Settings → Build → Variables and secrets):
 
@@ -80,7 +72,7 @@ A deployment needs a Cloudflare account, Wrangler signed in to it (`pnpm exec wr
 
    [Cloudflare resources](#cloudflare-resources) lists every variable.
 
-3. Give the deploy a token that may change the database. `pnpm run deploy` applies the D1 migrations, which needs **D1 Edit** on the account, besides what a deploy of a Worker with KV, queues and Durable Objects needs. The token Workers Builds creates by itself has no D1 permission: create an API token with it and select it under Settings → Build → API token. A deploy from your machine uses your Wrangler login, which has it.
+3. Give the deploy a token that may change the database. `pnpm run deploy` applies the D1 migrations, which needs **D1 Edit** on the account, besides what a deploy of a Worker with KV, queues and Durable Objects needs. The token Workers Builds creates by itself has no D1 permission: create an API token with it and select it under Settings → Build → API token. A deploy from your machine uses your `cf` sign-in, which has it.
 
 4. Deploy:
 
@@ -89,49 +81,49 @@ A deployment needs a Cloudflare account, Wrangler signed in to it (`pnpm exec wr
    pnpm run deploy
    ```
 
-   With Workers Builds, set the deploy command to `pnpm run deploy` and leave the build command empty; every push to the production branch then deploys. The command checks the variables, builds, applies the migrations and deploys the Worker with its Durable Objects. In the log, between the Vite build and the Worker upload, the migrations are listed as applied: `0001_refresh.sql` to `0004_checks.sql` on a new database, `✅ No migrations to apply!` on later deploys.
+   With Workers Builds, set the deploy command to `pnpm run deploy` and leave the build command empty; every push to the production branch then deploys. The command checks the variables, builds, applies the migrations and deploys the Worker with its Durable Objects. In the log, between the Vite build and the Worker upload, the migrations are listed as applied: `0001_refresh.sql` to `0004_checks.sql` on a new database, `No migrations to apply` on later deploys.
 
-5. Set the secrets on the Worker (Settings → Variables and Secrets, or `pnpm exec wrangler secret put <NAME>`); deploys keep them. `AUTH_COOKIE_SECRET` and the GitHub App secrets enable sign-in ([GitHub App](#github-app)), `GITHUB_TOKEN` gives the shared GitHub quota, `ANTHROPIC_API_KEY` the AI summaries ([AI summaries](#ai-summaries)). Without any of them the Worker serves public dashboards with GitHub's anonymous quota.
+5. Set the secrets on the Worker (Settings → Variables and Secrets, or `pnpm exec cf workers secrets update <NAME> --worker releasebar`); deploys keep them. `AUTH_COOKIE_SECRET` and the GitHub App secrets enable sign-in ([GitHub App](#github-app)), `GITHUB_TOKEN` gives the shared GitHub quota, `ANTHROPIC_API_KEY` the AI summaries ([AI summaries](#ai-summaries)). Without any of them the Worker serves public dashboards with GitHub's anonymous quota.
 
 6. Open `https://<your-domain>/<a GitHub user>`. The first request answers with repository metadata and enqueues the build of the rest. Nothing needs seeding: the database's tables fill from requests, sign-ins and webhooks.
 
 ## Cloudflare resources
 
-`wrangler.jsonc` binds:
+`cloudflare.config.ts` binds:
 
-- `dist/client` as Worker static assets
+- the built app as Worker static assets
 - `DASHBOARD_CACHE` as KV storage for cached dashboard and repository payloads, sessions, and the cached GitHub App installation tokens
-- five Durable Object classes, which `wrangler.jsonc` creates with SQLite storage: `BUILD_COORDINATOR` for single-flight builds, checkpoints, job reservations, and failure state; `WEBHOOK_ADMISSION` and `WEBHOOK_PROCESSOR` for GitHub deliveries; `SUMMARY_QUOTA` for the AI summary limits; `RATE_LIMITER` for the per-minute request limits of the client timing endpoint and the install callback. All five are required
+- five Durable Object classes, which `cloudflare.config.ts` creates with SQLite storage: `BUILD_COORDINATOR` for single-flight builds, checkpoints, job reservations, and failure state; `WEBHOOK_ADMISSION` and `WEBHOOK_PROCESSOR` for GitHub deliveries; `SUMMARY_QUOTA` for the AI summary limits; `RATE_LIMITER` for the per-minute request limits of the client timing endpoint and the install callback. All five are required
 - `REFRESH_QUEUE` for bounded background hydration and webhook work. It is required: the Worker has no path without it
 - `DB` as the D1 database. It holds the GitHub App installation registry, the owner metadata and the dashboard profiles, next to the refresh, audit and counter tables; [the data model](data-model.md) lists them. The registry needs no seeding: it fills from GitHub on sign-in, on the first request that needs an account's installation, and from the installation sync in the admin console
 
 The Worker runs before static assets so `/api/*` stays dynamic and owner routes return the application shell. The Worker is named `releasebar`.
 
-`wrangler.jsonc` is generic: it names no account, custom domain, admin login or resource ID. A deployment supplies its own through environment variables, and `pnpm run deploy` checks them, builds with Vite, which writes them into the Wrangler config of the build (`dist/releasebar/wrangler.json`), applies the D1 migrations and runs `wrangler deploy`, which deploys from that config. With Workers Builds, set these as **build variables** (Settings → Build → Variables and secrets) and set the deploy command to `pnpm run deploy`. For non-production branch builds, use `pnpm run deploy:preview`.
+`cloudflare.config.ts` is generic: it names no account, custom domain, admin login or resource ID. A deployment supplies its own through environment variables, and `pnpm run deploy` checks them, builds with Vite, which writes them into the config of the build (in `.cloudflare/output`), applies the D1 migrations and runs `cf deploy --prebuilt`, which deploys that build. With Workers Builds, set these as **build variables** (Settings → Build → Variables and secrets) and set the deploy command to `pnpm run deploy`. For non-production branch builds, use `pnpm run deploy:preview`.
 
 | Variable                                | Effect                                                                                                                                                                                    |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RELEASEBAR_DOMAIN`                     | Custom domain (bare host, such as `releasebar.example.com`); also sets the Worker var `RELEASEDECK_CANONICAL_DOMAIN`. Its zone must be in the deploying account. Unset: no custom domain. |
-| `RELEASEBAR_KV_NAMESPACE_ID`            | ID of a pre-created `DASHBOARD_CACHE` namespace. Unset: Wrangler creates one on the first deploy, without a jurisdiction.                                                                 |
-| `RELEASEBAR_D1_DATABASE_ID`             | UUID of the pre-created D1 database behind `DB` (its `database_id`, not its name). Required: Wrangler would otherwise create a database itself on deploy, without a jurisdiction.         |
+| `RELEASEBAR_KV_NAMESPACE_ID`            | ID of a pre-created `DASHBOARD_CACHE` namespace. Unset: cf creates one on the first deploy, without a jurisdiction.                                                                       |
+| `RELEASEBAR_D1_DATABASE_ID`             | UUID of the pre-created D1 database behind `DB` (not its name). Required: cf would otherwise create a database itself on deploy, without a jurisdiction.                                  |
 | `RELEASEBAR_DO_JURISDICTION`            | Jurisdiction for every Durable Object of every class, such as `eu`. Requires `RELEASEBAR_KV_NAMESPACE_ID`, so KV is never created outside it.                                             |
 | `RELEASEBAR_ADMIN_LOGINS`               | Comma-separated GitHub logins for `/_admin` (Worker var `ADMIN_LOGINS`).                                                                                                                  |
-| `RELEASEBAR_WORKERS_DEV`                | `true` or `false`: whether the Worker is also served on `workers.dev`. Unset: as in `wrangler.jsonc`.                                                                                     |
+| `RELEASEBAR_WORKERS_DEV`                | `true` or `false`: whether the Worker is also served on `workers.dev`. Unset: as in `cloudflare.config.ts`.                                                                               |
 | `RELEASEBAR_ANTHROPIC_BASE_URL`         | `https://` base URL of the Messages API endpoint for AI summaries (Worker var `ANTHROPIC_BASE_URL`), such as a gateway. Unset: `https://api.anthropic.com`.                               |
 | `RELEASEBAR_SUMMARY_INPUT_CHARS`        | Characters a release summary sends the model in all, from 1,000 to 400,000 (Worker var `RELEASE_SUMMARY_INPUT_CHARS`). Unset: 48,000.                                                     |
 | `RELEASEBAR_SUMMARY_TITLE_CHARS`        | Characters of each commit title in a release summary, from 20 to 1,000 (Worker var `RELEASE_SUMMARY_TITLE_CHARS`). Unset: 160.                                                            |
 | `RELEASEBAR_SUMMARY_USER_HOURLY_LIMIT`  | AI summaries one signed-in user may generate per hour, from 1 to 1,000 (Worker var `SUMMARY_USER_HOURLY_LIMIT`). Unset: 30.                                                               |
 | `RELEASEBAR_SUMMARY_GLOBAL_DAILY_LIMIT` | AI summaries all users together may generate per day, from 1 to 100,000 (Worker var `SUMMARY_GLOBAL_DAILY_LIMIT`). Unset: 1,000.                                                          |
 
-`pnpm run deploy` fails without `RELEASEBAR_D1_DATABASE_ID`. Wrangler creates a D1 database for a binding that has no ID, and a database it creates has no jurisdiction, which can't be added later. Because every deployment sets this variable, a build that lost its variables also stops there, before it drops the deployment's domain and admins. A deployment with only this variable set is the generic `wrangler.jsonc` with that database.
+`pnpm run deploy` fails without `RELEASEBAR_D1_DATABASE_ID`. cf creates a D1 database for a binding that has no ID, and a database it creates has no jurisdiction, which can't be added later. Because every deployment sets this variable, a build that lost its variables also stops there, before it drops the deployment's domain and admins. A deployment with only this variable set is the generic `cloudflare.config.ts` with that database.
 
-The deploy applies the SQL files of `migrations/` to the database before it deploys the Worker (`wrangler d1 migrations apply DB --remote`), so a failing migration leaves the live Worker as it is. The build's API token therefore needs **D1 Edit** on the account; the token Workers Builds creates by itself does not have it. In the deploy log, between the Vite build and the Worker upload, expect `Resource location: remote` and either `✅ No migrations to apply!` or the table of applied files. A migration that changes existing tables, such as `0004_checks.sql`, keeps their names, columns and indexes, so the Worker that is live while it is applied keeps working. `pnpm run deploy:preview` applies no migration.
+The deploy applies the SQL files of `migrations/` to the database before it deploys the Worker (`cf d1 migrations apply`), so a failing migration leaves the live Worker as it is. The build's API token therefore needs **D1 Edit** on the account; the token Workers Builds creates by itself does not have it. In the deploy log, between the Vite build and the Worker upload, expect either `No migrations to apply` or the table of applied files. A migration that changes existing tables, such as `0004_checks.sql`, keeps their names, columns and indexes, so the Worker that is live while it is applied keeps working. `pnpm run deploy:preview` applies no migration.
 
 The queues `releasebar-refresh` and `releasebar-refresh-dlq` and the D1 database must exist before the first deploy ([First deploy](#first-deploy), step 1). To keep all data in one jurisdiction, create the queues, the KV namespace and the database in it, and set the same jurisdiction for Durable Objects; a jurisdiction can't be changed once a resource exists.
 
-`wrangler.jsonc` also sets what Cloudflare records of the Worker: its own logs, without invocation logs, which would carry each request's headers and client IP; Issues; and traces of one invocation in twenty (`observability.traces.head_sampling_rate`). Query strings are removed from URLs in logs and traces.
+`cloudflare.config.ts` also sets what Cloudflare records of the Worker: its own logs, without invocation logs, which would carry each request's headers and client IP; Issues; and traces of one invocation in twenty (`observability.traces.headSamplingRate`). Query strings are removed from URLs in logs and traces.
 
-Secrets (`GITHUB_TOKEN`, `AUTH_COOKIE_SECRET`, the GitHub App keys, `ANTHROPIC_API_KEY`) are Worker secrets, not build variables: set them under the Worker's Settings → Variables and Secrets or with `wrangler secret put`. Deploys keep them.
+Secrets (`GITHUB_TOKEN`, `AUTH_COOKIE_SECRET`, the GitHub App keys, `ANTHROPIC_API_KEY`) are Worker secrets, not build variables: set them under the Worker's Settings → Variables and Secrets or with `cf workers secrets update`. Deploys keep them, and the plain-text variables set there too.
 
 No host is compiled in. `RELEASEDECK_CANONICAL_DOMAIN` sets the domain in page titles, the canonical link, social cards, dashboard payloads and the browser's fallback API origin; the app shell passes it to the frontend in a `releasebar:canonical-domain` meta tag. Unset, page titles, the canonical link and social cards use the request's host, while dashboard payloads and scheduled refreshes, which have no request, fall back to `localhost`; set `RELEASEBAR_DOMAIN` in production.
 
@@ -159,7 +151,7 @@ Signed webhook payloads up to 2 MiB enter Cloudflare Queue before acknowledgemen
 Set `ANTHROPIC_API_KEY` as a Worker secret to summarize public owner activity and commit titles since the latest release:
 
 ```sh
-wrangler secret put ANTHROPIC_API_KEY
+pnpm exec cf workers secrets update ANTHROPIC_API_KEY --worker releasebar
 ```
 
 `ANTHROPIC_SUMMARY_MODEL` is optional and defaults to `claude-haiku-5-5`. Summaries run server-side through the Anthropic Messages API, remain subordinate to public source data, and are cached with the model and prompt version.
@@ -180,13 +172,13 @@ The production deployment is a Cloudflare Worker with Worker Assets, not GitHub 
 RELEASEBAR_DOMAIN=releasebar.example.com pnpm run deploy
 ```
 
-`pnpm run build` is one `vite build`: it writes the app to `dist/client`, the Worker to `dist/releasebar`, and next to the Worker the Wrangler config that `wrangler deploy` uses. Run `wrangler deploy` only after a build, through `pnpm run deploy`: on its own in a fresh checkout it deploys the generic `wrangler.jsonc`, without the deployment's settings.
+`pnpm run build` is one `vite build`: it writes the app, the Worker and the config that `cf deploy --prebuilt` uses to `.cloudflare/output`. Deploy only through `pnpm run deploy`: `cf deploy` on its own builds and deploys the generic `cloudflare.config.ts` when the variables are missing, without the deployment's settings.
 
 Pushes to `main` are built and deployed by Cloudflare's GitHub app (Workers Builds), which runs `pnpm run deploy` as its deploy command and needs no separate build command. No workflow deploys, and GitHub holds no Cloudflare token.
 
-Pull requests are gated by the org's Test TypeScript check, which runs the `typecheck`, `lint`, `format:check`, `build` and `test` scripts, and by `.github/workflows/cloudflare.yml`, which dry-runs the Wrangler deployment of the generic `wrangler.jsonc` without credentials. `pnpm run build` is the offline build; `pnpm run build:data` also fetches dashboard data from GitHub.
+Pull requests are gated by the org's Test TypeScript check, which runs the `typecheck`, `lint`, `format:check`, `build` and `test` scripts, and by `.github/workflows/cloudflare.yml`, which dry-runs the deployment of the generic `cloudflare.config.ts` with cf, without credentials. `pnpm run build` is the offline build; `pnpm run build:data` also fetches dashboard data from GitHub.
 
-`pnpm test` runs the tests with [Vitest](https://vitest.dev/) and needs no build first. Most test files run inside the Workers runtime through Cloudflare's Vitest integration, on the local KV namespace, D1 database, queue and Durable Objects that `wrangler.jsonc` binds, with nothing faked; the files listed in `vitest.config.ts` run on Node.js. The run writes a coverage report to `coverage/`, which the org's coverage workflow picks up. `pnpm run test:watch` re-runs the tests of changed files.
+`pnpm test` runs the tests with [Vitest](https://vitest.dev/) and needs no build first. Most test files run inside the Workers runtime through Cloudflare's Vitest integration, on the local KV namespace, D1 database, queue and Durable Objects that `cloudflare.config.ts` binds, with nothing faked; the files listed in `vitest.config.ts` run on Node.js. The run writes a coverage report to `coverage/`, which the org's coverage workflow picks up. `pnpm run test:watch` re-runs the tests of changed files.
 
 ## Admin
 

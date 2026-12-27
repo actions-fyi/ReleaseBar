@@ -17,7 +17,7 @@ cd ReleaseBar
 pnpm install --frozen-lockfile
 ```
 
-ReleaseBar requires Node.js 22.18 or newer; `.nvmrc` names Node.js 26.
+ReleaseBar requires Node.js 22.19 or newer; `.nvmrc` names Node.js 26.
 
 ## Quick start
 
