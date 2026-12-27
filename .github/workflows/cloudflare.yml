@@ -1,6 +1,6 @@
 name: Validate
-# A workflow template of actions-fyi/.github: a repository with a Wrangler config adds it from
-# Actions > New workflow. It dry-runs the Wrangler deployment, without deploying and without
+# A workflow template of actions-fyi/.github: a repository with a cloudflare.config.ts adds it
+# from Actions > New workflow. It dry-runs the deployment with cf, without deploying and without
 # Cloudflare credentials. The dry run lives in _cloudflare.yml of actions-fyi/shared-workflows;
 # see there.
 #
@@ -16,9 +16,9 @@ on:
 permissions: {}
 
 jobs:
-  wrangler:
-    name: Wrangler
+  cloudflare:
+    name: Cloudflare
     # What the jobs of _cloudflare.yml declare; a called job can't get more.
     permissions:
-      contents: read # Read the Wrangler config and check the repository out
-    uses: actions-fyi/shared-workflows/.github/workflows/_cloudflare.yml@v4.6.0
+      contents: read # Read cloudflare.config.ts and check the repository out
+    uses: actions-fyi/shared-workflows/.github/workflows/_cloudflare.yml@v16.1.0
