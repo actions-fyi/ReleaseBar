@@ -2,11 +2,7 @@ import { env as runtimeEnv } from "cloudflare:workers";
 import { expect, test, vi } from "vitest";
 
 import { claudeText, testEnv } from "./dashboard-test-harness.ts";
-import {
-  type RawWranglerConfig,
-  deployConfig,
-  hasDeploySettings,
-} from "../shared/deploy-config.ts";
+import { type DeployableConfig, deployConfig, hasDeploySettings } from "../shared/deploy-config.ts";
 import { claudeSummaryText } from "../worker/release-summary.ts";
 import { durableObjectBindings, withLockJurisdiction } from "../worker/store/bindings.ts";
 
@@ -15,16 +11,16 @@ const d1Id = "01234567-89ab-cdef-0123-456789abcdef";
 // Every deploy names its D1 database.
 const d1 = { RELEASEBAR_D1_DATABASE_ID: d1Id };
 
-const base: RawWranglerConfig = {
+const base = {
   name: "releasebar",
-  workers_dev: true,
-  vars: { ANTHROPIC_SUMMARY_MODEL: "claude-haiku-5-5" },
-  kv_namespaces: [{ binding: "DASHBOARD_CACHE" }],
-  d1_databases: [{ binding: "DB", database_name: "releasebar", migrations_dir: "migrations" }],
-};
-const d1Databases = [
-  { binding: "DB", database_name: "releasebar", migrations_dir: "migrations", database_id: d1Id },
-];
+  workersDev: true,
+  env: {
+    ANTHROPIC_SUMMARY_MODEL: { type: "text", value: "claude-haiku-5-5" },
+    DASHBOARD_CACHE: { type: "kv" },
+    DB: { type: "d1", name: "releasebar" },
+  },
+} satisfies DeployableConfig & { name: string };
+const deployedD1 = { type: "d1", name: "releasebar", id: d1Id };
 
 test("deploy config refuses to deploy without any setting", () => {
   expect(() => deployConfig(base, {})).toThrow("RELEASEBAR_D1_DATABASE_ID is not set");
@@ -37,15 +33,13 @@ test("the build applies deployment settings only when the environment has some",
   expect(hasDeploySettings(d1)).toBe(true);
 });
 
-test("deploy config with only a D1 database is the generic wrangler.jsonc with that database", () => {
+test("deploy config with only a D1 database is the generic cloudflare.config.ts with that database", () => {
   const config = deployConfig(base, d1);
   expect(config).toStrictEqual({
     ...base,
-    vars: base.vars,
-    kv_namespaces: base.kv_namespaces,
-    d1_databases: d1Databases,
+    env: { ...base.env, DB: deployedD1 },
   });
-  expect(config.routes).toBe(undefined);
+  expect(config.domains).toBe(undefined);
 });
 
 test("deploy config refuses to deploy without a pre-created D1 database", () => {
@@ -59,10 +53,10 @@ test("deploy config refuses to deploy without a pre-created D1 database", () => 
 
 test("deploy config leaves other D1 bindings alone", () => {
   const config = deployConfig(
-    { ...base, d1_databases: [{ binding: "OTHER" }, ...(base.d1_databases ?? [])] },
+    { ...base, env: { ...base.env, OTHER: { type: "d1" } } },
     { RELEASEBAR_D1_DATABASE_ID: d1Id.toUpperCase() },
   );
-  expect(config.d1_databases).toStrictEqual([{ binding: "OTHER" }, ...d1Databases]);
+  expect(config.env).toStrictEqual({ ...base.env, DB: deployedD1, OTHER: { type: "d1" } });
 });
 
 test("deploy config applies the deployment's domain, KV namespace, jurisdiction and admins", () => {
@@ -75,16 +69,16 @@ test("deploy config applies the deployment's domain, KV namespace, jurisdiction 
     RELEASEBAR_WORKERS_DEV: "false",
     RELEASEBAR_ANTHROPIC_BASE_URL: " https://gateway.example.com/anthropic ",
   });
-  expect(config.routes).toStrictEqual([{ pattern: "releasebar.example.com", custom_domain: true }]);
-  expect(config.kv_namespaces).toStrictEqual([{ binding: "DASHBOARD_CACHE", id: kvId }]);
-  expect(config.d1_databases).toStrictEqual(d1Databases);
-  expect(config.workers_dev).toBe(false);
-  expect(config.vars).toStrictEqual({
-    ANTHROPIC_SUMMARY_MODEL: "claude-haiku-5-5",
-    RELEASEDECK_CANONICAL_DOMAIN: "releasebar.example.com",
-    ADMIN_LOGINS: "octocat,hubot",
-    RELEASEBAR_DO_JURISDICTION: "eu",
-    ANTHROPIC_BASE_URL: "https://gateway.example.com/anthropic",
+  expect(config.domains).toStrictEqual(["releasebar.example.com"]);
+  expect(config.workersDev).toBe(false);
+  expect(config.env).toStrictEqual({
+    ANTHROPIC_SUMMARY_MODEL: { type: "text", value: "claude-haiku-5-5" },
+    DASHBOARD_CACHE: { type: "kv", id: kvId },
+    DB: deployedD1,
+    RELEASEDECK_CANONICAL_DOMAIN: { type: "text", value: "releasebar.example.com" },
+    ADMIN_LOGINS: { type: "text", value: "octocat,hubot" },
+    RELEASEBAR_DO_JURISDICTION: { type: "text", value: "eu" },
+    ANTHROPIC_BASE_URL: { type: "text", value: "https://gateway.example.com/anthropic" },
   });
 });
 
@@ -94,10 +88,11 @@ test("deploy config sets the release summary limits from their build variables",
     RELEASEBAR_SUMMARY_INPUT_CHARS: " 20000 ",
     RELEASEBAR_SUMMARY_TITLE_CHARS: "80",
   });
-  expect(config.vars).toStrictEqual({
-    ANTHROPIC_SUMMARY_MODEL: "claude-haiku-5-5",
-    RELEASE_SUMMARY_INPUT_CHARS: "20000",
-    RELEASE_SUMMARY_TITLE_CHARS: "80",
+  expect(config.env).toStrictEqual({
+    ...base.env,
+    DB: deployedD1,
+    RELEASE_SUMMARY_INPUT_CHARS: { type: "text", value: "20000" },
+    RELEASE_SUMMARY_TITLE_CHARS: { type: "text", value: "80" },
   });
   for (const value of ["999", "400001", "48,000", "-1", "4.8e4"]) {
     expect(
@@ -115,7 +110,7 @@ test("deploy config refuses a jurisdiction without a pre-created KV namespace", 
 
 test("deploy config rejects malformed settings", () => {
   // With a valid D1 database, so that only the malformed setting can be what is refused.
-  expect(deployConfig(base, d1).d1_databases).toStrictEqual(d1Databases);
+  expect(deployConfig(base, d1).env.DB).toStrictEqual(deployedD1);
   for (const settings of [
     { RELEASEBAR_DOMAIN: "https://x.example.com/" },
     { RELEASEBAR_KV_NAMESPACE_ID: "my-namespace" },

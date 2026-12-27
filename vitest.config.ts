@@ -32,8 +32,13 @@ export default defineConfig({
       {
         plugins: [
           cloudflareTest({
-            wrangler: { configPath: "./wrangler.jsonc" },
-            miniflare: { bindings: { TEST_D1_MIGRATIONS: d1Migrations } },
+            config: true,
+            miniflare: {
+              // cloudflare.config.ts names no directory for the assets: a build decides that, and
+              // the tests run without one.
+              assets: { binding: "ASSETS", directory: "public" },
+              bindings: { TEST_D1_MIGRATIONS: d1Migrations },
+            },
           }),
         ],
         test: {

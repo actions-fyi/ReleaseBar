@@ -156,7 +156,7 @@ Through `sessions.ts`: `auth:session:<id>`, a sign-in session, which expires wit
 | `WebhookAdmission` | deployment | The GitHub deliveries already put on the queue                                                                               | `webhooks.ts`          |
 | `WebhookProcessor` | owner      | Pending and processed deliveries, and the lease of the job that drains them                                                  | `webhooks.ts`          |
 
-- The classes are in `worker/objects/`, one file each, with typed RPC methods and SQLite storage. A change to the classes is a new entry at the end of `migrations` in `wrangler.jsonc`, never an edit of an applied one.
+- The classes are in `worker/objects/`, one file each, with typed RPC methods and SQLite storage. A change to the classes is a change to `exports` in `cloudflare.config.ts`: a new class gets an entry with its storage, and a deleted or renamed one keeps an entry with that `state` until a deploy reports it as stale.
 - `WebhookAdmission` and `WebhookProcessor` send to the queue from inside the object, through `queue.ts`: the admission records a delivery only once the queue has it, and the processor releases its lease only once the queue has a job for what is still pending.
 - `RateLimiter` deletes the counts of past minutes when a call of a new minute arrives, so an instance holds one row per client of the last two minutes.
 - When an object can't be reached, each caller does something defined:

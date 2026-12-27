@@ -7,7 +7,7 @@ type DurableObjectBinding = {
     : never;
 }[keyof Env];
 
-// Every Durable Object binding of wrangler.jsonc: the type fails when one is missing here.
+// Every Durable Object binding of cloudflare.config.ts: the type fails when one is missing here.
 const durableObjectBindingNames: Record<DurableObjectBinding, true> = {
   BUILD_COORDINATOR: true,
   RATE_LIMITER: true,

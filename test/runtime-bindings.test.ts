@@ -1,4 +1,4 @@
-// The bindings the Workers runtime provides from wrangler.jsonc, used directly: the fetch
+// The bindings the Workers runtime provides from cloudflare.config.ts, used directly: the fetch
 // handler, a Durable Object, the KV namespace and the queue, which here delivers to the Worker's
 // queue handler by itself. Storage is separate for each test file, and reset-storage.ts empties
 // it after each test.

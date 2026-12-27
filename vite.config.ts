@@ -6,7 +6,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { type Plugin, defineConfig } from "vite";
 
-import { type RawWranglerConfig, deployConfig, hasDeploySettings } from "./shared/deploy-config.ts";
+import { deployConfig, hasDeploySettings } from "./shared/deploy-config.ts";
 
 const fontPackage = path.dirname(
   createRequire(import.meta.url).resolve("@fontsource/jetbrains-mono/package.json"),
@@ -48,20 +48,24 @@ export default defineConfig(({ command }) => ({
   plugins: [
     svelte(),
     fontAssets(),
-    // Builds worker/index.ts, the `main` of wrangler.jsonc, next to the app, and writes the
-    // Wrangler config that `wrangler deploy` then reads: dist/releasebar/wrangler.json.
+    // Builds worker/index.ts, the `entrypoint` of cloudflare.config.ts, next to the app, and writes
+    // both with the config that `cf deploy --prebuilt` then reads to .cloudflare/output.
     cloudflare({
-      // wrangler.jsonc names no deployment. A deployment's own values come from RELEASEBAR_*
+      // Not the default, `ssr`: the Svelte plugin keeps dependencies external in that environment
+      // on the dev server, which a Worker can't have.
+      viteEnvironment: { name: "releasebar" },
+      // cloudflare.config.ts names no deployment. A deployment's own values come from RELEASEBAR_*
       // environment variables (see docs/self-hosting.md) and are written into the built config.
       config: (config) => {
+        const worker = hasDeploySettings(process.env)
+          ? deployConfig(config.worker, process.env)
+          : config.worker;
+        if (command !== "serve") return { ...config, worker };
         // The Worker runs first for every request and answers a path without a file extension
         // with the app shell. On the dev server that would catch Vite's own module URLs, such as
         // /@vite/client, so those go to Vite directly.
-        if (command === "serve" && config.assets) {
-          config.assets.run_worker_first = ["/*", "!/@vite/*", "!/@id/*", "!/@fs/*"];
-        }
-        if (!hasDeploySettings(process.env)) return;
-        Object.assign(config, deployConfig(config as RawWranglerConfig, process.env));
+        const runWorkerFirst = ["/*", "!/@vite/*", "!/@id/*", "!/@fs/*"];
+        return { ...config, worker: { ...worker, assets: { ...worker.assets, runWorkerFirst } } };
       },
     }),
   ],

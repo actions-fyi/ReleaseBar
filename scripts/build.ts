@@ -7,7 +7,7 @@ import { buildDashboard, normalizeBuildOptions } from "../shared/dashboard.ts";
 import type { ReleaseBarConfig } from "../src/types.ts";
 
 const root = process.cwd();
-const dataDir = path.join(root, "dist", "client", "data");
+const dataDir = path.join(root, ".cloudflare/output/v1/workers/default/assets/data");
 const configPath = path.join(root, "releasebar.config.json");
 const checkOnly = process.argv.includes("--check");
 
