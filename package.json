@@ -13,7 +13,7 @@
     "check:store": "node scripts/check-store-boundary.ts",
     "check:static": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run build && pnpm run test",
     "deploy": "node scripts/deploy-settings.ts && vite build && pnpm run deploy:migrations && cf deploy --prebuilt",
-    "deploy:migrations": "cf d1 migrations apply $RELEASEBAR_D1_DATABASE_ID",
+    "deploy:migrations": "cf d1 migrations apply $(echo $RELEASEBAR_D1_DATABASE_ID | tr A-Z a-z)",
     "deploy:preview": "node scripts/deploy-settings.ts && vite build && cf workers versions create --prebuilt",
     "dev": "vite dev --host 127.0.0.1",
     "format": "oxfmt .",
