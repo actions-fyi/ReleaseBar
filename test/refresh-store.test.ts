@@ -85,6 +85,8 @@ async function tick(testEnv: Parameters<typeof worker.scheduled>[1]): Promise<vo
 }
 
 test("a scheduler tick deletes the refresh data that is past its lifetime", async () => {
+  // The tick enqueues a job. Delivered in the background, it would count in a later test.
+  holdQueue();
   const storageLifetime = dashboardStorageTtlSeconds * 1000;
   const seen = (age: number) => new Date(Date.now() - age).toISOString();
   await storeRefreshTargets([
