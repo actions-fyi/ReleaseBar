@@ -41,7 +41,7 @@
     "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-istanbul": "5.1.2",
     "cf": "1.4.0",
-    "oxfmt": "0.80.0",
+    "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
     "svelte-check": "4.8.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",

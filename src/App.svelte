@@ -27,10 +27,7 @@
   } from "./app-activity-controller.ts";
   import { createRouteController, type RouteState } from "./app-route-controller.ts";
   import { createAdminController, type AdminState } from "./app-admin-controller.ts";
-  import {
-    createSettingsController,
-    type SettingsState,
-  } from "./app-settings-controller.ts";
+  import { createSettingsController, type SettingsState } from "./app-settings-controller.ts";
   import type { AdminDashboardPayload } from "./app-types.ts";
 
   import {
@@ -183,22 +180,23 @@
     ? "ReleaseBar Admin"
     : activityPageRoute
       ? `@${activityPageRoute.owner} activity`
-    : repoRoute
-      ? (repoDetail?.fullName ?? repoRoute.fullName)
-      : data
-        ? dashboardOwnerLabel(data, initialRoute)
-        : initialRoute.label;
+      : repoRoute
+        ? (repoDetail?.fullName ?? repoRoute.fullName)
+        : data
+          ? dashboardOwnerLabel(data, initialRoute)
+          : initialRoute.label;
   $: heroOwner = dashboardOwner(data, initialRoute, Boolean(repoRoute));
   $: heroExtraCount = initialRoute.extraOwners.length + initialRoute.repos.length;
   $: subtitle = adminRoute
     ? "Scheduler, refresh jobs, and cache health."
     : activityPageRoute
       ? "A ranked, repository-by-repository record of recent public work."
-    : repoRoute
-    ? (repoDetail?.project.description ?? "Repository release and activity detail.")
-    : data?.subtitle ?? "Release debt across recently requested public dashboards.";
+      : repoRoute
+        ? (repoDetail?.project.description ?? "Repository release and activity detail.")
+        : (data?.subtitle ?? "Release debt across recently requested public dashboards.");
   $: repoActionUrl = repoRoute
-    ? (repoDetail?.project.url ?? `https://github.com/${encodeURIComponent(repoRoute.owner)}/${encodeURIComponent(repoRoute.repo)}`)
+    ? (repoDetail?.project.url ??
+      `https://github.com/${encodeURIComponent(repoRoute.owner)}/${encodeURIComponent(repoRoute.repo)}`)
     : null;
   $: profileSourceCount =
     (data?.profile?.includeOwners.length ?? 0) + (data?.profile?.includeRepos.length ?? 0);
@@ -231,15 +229,15 @@
     sortDirection,
   );
   $: dashboardFetching =
-    (!data && !errorMessage) ||
-    (data?.cache?.state === "rebuilding" && data.projects.length === 0);
+    (!data && !errorMessage) || (data?.cache?.state === "rebuilding" && data.projects.length === 0);
   $: dashboardUpdating = data?.cache?.state === "partial";
   $: manualRefreshAvailable =
     !adminRoute && !repoRoute && !activityPageRoute && !initialRoute.isDefault;
   $: ownerToggles = data
     ? [...new Set(data.projects.map((project) => project.owner.toLowerCase()))].sort()
     : [];
-  $: visibleOwnerCount = new Set(visibleProjects.map((project) => project.owner.toLowerCase())).size;
+  $: visibleOwnerCount = new Set(visibleProjects.map((project) => project.owner.toLowerCase()))
+    .size;
   $: showProjectOwnerAvatars = initialRoute.isDefault || visibleOwnerCount > 1;
   $: languageOptions = data
     ? [
@@ -945,9 +943,18 @@
 
 <footer class="site-footer">
   <span>A project by</span>
-  <a class="external-link" href="https://steipete.me" target="_blank" rel="noreferrer">Peter Steinberger</a>
+  <a class="external-link" href="https://steipete.me" target="_blank" rel="noreferrer">
+    Peter Steinberger
+  </a>
   <span class="footer-separator" aria-hidden="true">.</span>
-  <a class="external-link" href="https://github.com/actions-fyi/ReleaseBar/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT Licensed</a>
+  <a
+    class="external-link"
+    href="https://github.com/actions-fyi/ReleaseBar/blob/main/LICENSE"
+    target="_blank"
+    rel="noreferrer"
+  >
+    MIT Licensed
+  </a>
 </footer>
 
 <CommandPalette
