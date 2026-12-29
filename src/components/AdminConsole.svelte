@@ -1,12 +1,7 @@
 <script lang="ts">
   import { numberFormat, relativeDate } from "../app-format.ts";
   import type { AdminDashboardPayload } from "../app-types.ts";
-  import type {
-    AuthPayload,
-    RefreshJob,
-    RefreshTarget,
-    SchedulerAuditEvent,
-  } from "../types.ts";
+  import type { AuthPayload, RefreshJob, RefreshTarget, SchedulerAuditEvent } from "../types.ts";
 
   export let adminError: string;
   export let auth: AuthPayload | null;
@@ -86,13 +81,16 @@
         <span class="panel-kicker">scheduler</span>
         <strong>queue backed</strong>
         <small>
-          last tick {adminAge(admin.status.lastTickAt)} · next due {adminAge(admin.status.nextDueAt)}
+          last tick {adminAge(admin.status.lastTickAt)} · next due
+          {adminAge(admin.status.nextDueAt)}
         </small>
       </div>
       <div class="admin-actions">
         <button type="button" disabled={adminLoading} onclick={loadAdmin}>refresh</button>
         <button type="button" disabled={adminLoading} onclick={runScheduler}>run now</button>
-        <button type="button" disabled={adminLoading} onclick={syncInstallations}>sync installs</button>
+        <button type="button" disabled={adminLoading} onclick={syncInstallations}>
+          sync installs
+        </button>
       </div>
     </div>
     {#if adminActionMessage}
@@ -144,7 +142,8 @@
             <h2>sync coverage</h2>
           </div>
           <strong>
-            {numberFormat.format(admin.auth.installations.length)} of {numberFormat.format(admin.auth.installationCount)}
+            {numberFormat.format(admin.auth.installations.length)} of
+            {numberFormat.format(admin.auth.installationCount)}
           </strong>
         </div>
         <div class="admin-list compact">
@@ -153,7 +152,10 @@
               <span>
                 <strong>@{installation.accountLogin}</strong>
                 <small>
-                  {installation.accountType} · {installation.repositorySelection === "all" ? "all repos" : `${numberFormat.format(installation.repositories.length)} public repos`}
+                  {installation.accountType} ·
+                  {installation.repositorySelection === "all"
+                    ? "all repos"
+                    : `${numberFormat.format(installation.repositories.length)} public repos`}
                 </small>
               </span>
               <span>
@@ -163,7 +165,10 @@
             </div>
           {/each}
           {#if admin.auth.installations.length === 0}
-            <p class="detail-empty">No GitHub App installations recorded yet. Use sync installs to read GitHub's current app installation list.</p>
+            <p class="detail-empty">
+              No GitHub App installations recorded yet. Use sync installs to read GitHub's current
+              app installation list.
+            </p>
           {/if}
         </div>
       </section>
@@ -205,7 +210,8 @@
         </div>
         {#if admin.githubAccess.cooldown.active}
           <p class="admin-message inline">
-            shared quota paused · {admin.githubAccess.cooldown.reason ?? "budget guard"} · resets {adminAge(admin.githubAccess.cooldown.resetAt)}
+            shared quota paused · {admin.githubAccess.cooldown.reason ?? "budget guard"} · resets
+            {adminAge(admin.githubAccess.cooldown.resetAt)}
           </p>
         {/if}
         <div class="admin-list compact token-use">
@@ -217,7 +223,9 @@
               </span>
               <span>
                 <strong>{numberFormat.format(route.count)}</strong>
-                <small>{route.lastAt ? `last ${adminAge(route.lastAt)}` : (route.lastPath ?? route.key)}</small>
+                <small>
+                  {route.lastAt ? `last ${adminAge(route.lastAt)}` : (route.lastPath ?? route.key)}
+                </small>
               </span>
             </div>
           {/each}
@@ -241,19 +249,23 @@
               <span>
                 <strong>{adminTargetSources(target)}</strong>
                 <small>
-                  {target.includeReleaseData ? "release data" : "metadata"} · seen {adminAge(target.lastSeenAt)}
+                  {target.includeReleaseData ? "release data" : "metadata"} · seen
+                  {adminAge(target.lastSeenAt)}
                 </small>
               </span>
               <span>
                 <strong>due {adminAge(target.nextDueAt)}</strong>
                 <small>
-                  success {adminAge(target.lastSuccessAt)} · failures {numberFormat.format(target.failureCount)}
+                  success {adminAge(target.lastSuccessAt)} · failures
+                  {numberFormat.format(target.failureCount)}
                 </small>
               </span>
             </div>
           {/each}
           {#if admin.targets.length === 0}
-            <p class="detail-empty">No refresh targets recorded yet. Open an owner dashboard to seed one.</p>
+            <p class="detail-empty">
+              No refresh targets recorded yet. Open an owner dashboard to seed one.
+            </p>
           {/if}
         </div>
       </section>
@@ -296,7 +308,9 @@
             <div class="admin-row">
               <span>
                 <strong>{event.event}</strong>
-                <small>{adminEventLabel(event) || event.targetKey || event.jobId || "scheduler"}</small>
+                <small>
+                  {adminEventLabel(event) || event.targetKey || event.jobId || "scheduler"}
+                </small>
               </span>
               <span>
                 <strong>{adminAge(event.at)}</strong>
@@ -312,4 +326,3 @@
     </div>
   {/if}
 </section>
-

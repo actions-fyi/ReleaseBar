@@ -63,9 +63,7 @@
   $: stableReleases = (repoDetail?.releases ?? [])
     .filter((release) => !release.prerelease)
     .slice(0, 3);
-  $: preReleases = (repoDetail?.releases ?? [])
-    .filter((release) => release.prerelease)
-    .slice(0, 3);
+  $: preReleases = (repoDetail?.releases ?? []).filter((release) => release.prerelease).slice(0, 3);
   $: detailLanguageTotal = (repoDetail?.languages ?? []).reduce(
     (sum, language) => sum + language.bytes,
     0,
@@ -129,7 +127,10 @@
     <div class="error-state">
       <span class="loading-kicker">repository unavailable</span>
       <strong>{errorMessage}</strong>
-      <small>ReleaseBar only reads public GitHub metadata. Connected GitHub App quota can make public repo refreshes more reliable.</small>
+      <small>
+        ReleaseBar only reads public GitHub metadata. Connected GitHub App quota can make public
+        repo refreshes more reliable.
+      </small>
       {#if !rateLimitHit && (auth?.configured || auth?.quotaConfigured) && !auth.user}
         <button type="button" onclick={primaryAuthAction}>{primaryAuthLabel(auth)}</button>
       {/if}
@@ -148,7 +149,9 @@
   {:else}
     {#if repoDetail.cache.state === "warming" || repoDetail.cache.state === "stale"}
       <div class="partial-state" aria-live="polite">
-        <span>{repoDetail.cache.state === "warming" ? "stats warming" : "cached stats visible"}</span>
+        <span>
+          {repoDetail.cache.state === "warming" ? "stats warming" : "cached stats visible"}
+        </span>
         <strong>{repoDetail.cache.message ?? "Repository statistics are refreshing."}</strong>
       </div>
     {/if}
@@ -163,7 +166,10 @@
           >
             {repoDetail.project.version}
           </strong>
-          <small>{shortDate(repoDetail.project.releaseDate)} · {relativeDate(repoDetail.project.releaseDate)}</small>
+          <small>
+            {shortDate(repoDetail.project.releaseDate)} ·
+            {relativeDate(repoDetail.project.releaseDate)}
+          </small>
         </div>
         <div>
           <span class="panel-kicker">commits since</span>
@@ -193,7 +199,10 @@
           >
             {countLabel(openWorkCount(repoDetail.project))}
           </strong>
-          <small>{countLabel(repoDetail.project.openIssues)} issues · {countLabel(repoDetail.project.openPullRequests)} PRs</small>
+          <small>
+            {countLabel(repoDetail.project.openIssues)} issues ·
+            {countLabel(repoDetail.project.openPullRequests)} PRs
+          </small>
         </div>
         <div>
           <span class="panel-kicker">cadence</span>
@@ -275,7 +284,9 @@
         {:else if repoActivityError}
           <p class="detail-empty">{repoActivityError}</p>
         {:else}
-          <p class="detail-empty">Recent work will appear here when GitHub returns enough signal.</p>
+          <p class="detail-empty">
+            Recent work will appear here when GitHub returns enough signal.
+          </p>
         {/if}
       </section>
 
@@ -290,7 +301,11 @@
           {#each repoDetail.contributors as contributor}
             <a
               class="contributor-row"
-              href={contributor.url ? ownerDashboardPath(contributor.login) : repoDetailPath(repoDetail.fullName)}
+              href={
+                contributor.url
+                  ? ownerDashboardPath(contributor.login)
+                  : repoDetailPath(repoDetail.fullName)
+              }
             >
               {#if contributor.avatarUrl}
                 <img src={contributor.avatarUrl} alt="" width="26" height="26" loading="lazy" />
@@ -332,7 +347,9 @@
                 {#each stableReleases as release}
                   <a class="external-link" href={release.url} target="_blank" rel="noreferrer">
                     <strong>{release.tagName}</strong>
-                    <span>{shortDate(release.publishedAt)} · {relativeDate(release.publishedAt)}</span>
+                    <span>
+                      {shortDate(release.publishedAt)} · {relativeDate(release.publishedAt)}
+                    </span>
                   </a>
                 {/each}
               </div>
@@ -345,7 +362,9 @@
                 {#each preReleases as release}
                   <a class="external-link" href={release.url} target="_blank" rel="noreferrer">
                     <strong>{release.tagName}</strong>
-                    <span>{shortDate(release.publishedAt)} · {relativeDate(release.publishedAt)}</span>
+                    <span>
+                      {shortDate(release.publishedAt)} · {relativeDate(release.publishedAt)}
+                    </span>
                   </a>
                 {/each}
               </div>
@@ -369,22 +388,30 @@
             <div>
               <span>issues opened</span>
               <strong>{numberFormat.format(workTrend.issuesOpened30d)}</strong>
-              <i style={`width: ${percent(workTrend.issuesOpened30d, Math.max(workTrend.issuesOpened30d, workTrend.issuesClosed30d, 1))}%`}></i>
+              <i
+                style={`width: ${percent(workTrend.issuesOpened30d, Math.max(workTrend.issuesOpened30d, workTrend.issuesClosed30d, 1))}%`}
+              ></i>
             </div>
             <div>
               <span>issues closed</span>
               <strong>{numberFormat.format(workTrend.issuesClosed30d)}</strong>
-              <i style={`width: ${percent(workTrend.issuesClosed30d, Math.max(workTrend.issuesOpened30d, workTrend.issuesClosed30d, 1))}%`}></i>
+              <i
+                style={`width: ${percent(workTrend.issuesClosed30d, Math.max(workTrend.issuesOpened30d, workTrend.issuesClosed30d, 1))}%`}
+              ></i>
             </div>
             <div>
               <span>PRs opened</span>
               <strong>{numberFormat.format(workTrend.pullRequestsOpened30d)}</strong>
-              <i style={`width: ${percent(workTrend.pullRequestsOpened30d, Math.max(workTrend.pullRequestsOpened30d, workTrend.pullRequestsClosed30d, 1))}%`}></i>
+              <i
+                style={`width: ${percent(workTrend.pullRequestsOpened30d, Math.max(workTrend.pullRequestsOpened30d, workTrend.pullRequestsClosed30d, 1))}%`}
+              ></i>
             </div>
             <div>
               <span>PRs merged/closed</span>
               <strong>{numberFormat.format(workTrend.pullRequestsClosed30d)}</strong>
-              <i style={`width: ${percent(workTrend.pullRequestsClosed30d, Math.max(workTrend.pullRequestsOpened30d, workTrend.pullRequestsClosed30d, 1))}%`}></i>
+              <i
+                style={`width: ${percent(workTrend.pullRequestsClosed30d, Math.max(workTrend.pullRequestsOpened30d, workTrend.pullRequestsClosed30d, 1))}%`}
+              ></i>
             </div>
           </div>
         {:else}
@@ -410,7 +437,10 @@
         </div>
       </section>
 
-      <section class="detail-panel detail-wide audience-panel" aria-label="Recent stargazer audience">
+      <section
+        class="detail-panel detail-wide audience-panel"
+        aria-label="Recent stargazer audience"
+      >
         <div class="panel-heading audience-heading">
           <div>
             <span class="panel-kicker">audience</span>
@@ -447,15 +477,29 @@
             </div>
             <div>
               <span>high</span>
-              <strong>{audienceShare(audience, audience.totals.highSignal, audience.totals.highSignalPercent)}</strong>
+              <strong>
+                {audienceShare(
+                  audience,
+                  audience.totals.highSignal,
+                  audience.totals.highSignalPercent,
+                )}
+              </strong>
             </div>
             <div>
               <span>medium</span>
-              <strong>{audienceShare(audience, audience.totals.mediumSignal, audience.totals.mediumSignalPercent)}</strong>
+              <strong>
+                {audienceShare(
+                  audience,
+                  audience.totals.mediumSignal,
+                  audience.totals.mediumSignalPercent,
+                )}
+              </strong>
             </div>
             <div>
               <span>bots</span>
-              <strong>{audienceShare(audience, audience.totals.bots, audience.totals.botPercent)}</strong>
+              <strong>
+                {audienceShare(audience, audience.totals.bots, audience.totals.botPercent)}
+              </strong>
             </div>
           </div>
           {#if audience.users.length > 0}
@@ -469,7 +513,8 @@
                 aria-label="Find stargazers"
               />
               <span>
-                {numberFormat.format(filteredAudienceUsers.length)} / {numberFormat.format(audience.users.length)}
+                {numberFormat.format(filteredAudienceUsers.length)} /
+                {numberFormat.format(audience.users.length)}
               </span>
             </div>
             <div class="audience-list">
@@ -497,12 +542,17 @@
                   <span class="audience-score">
                     <span class={`audience-tier tier-${user.tier}`}>{user.tier}</span>
                     <strong>{numberFormat.format(user.score)}</strong>
-                    <small>{numberFormat.format(user.followers)} followers · {numberFormat.format(user.publicRepos)} repos</small>
+                    <small>
+                      {numberFormat.format(user.followers)} followers ·
+                      {numberFormat.format(user.publicRepos)} repos
+                    </small>
                   </span>
                 </a>
               {/each}
             </div>
-            <small class="audience-note">{audienceMeta(audience)} · public stargazer profile signals only</small>
+            <small class="audience-note">
+              {audienceMeta(audience)} · public stargazer profile signals only
+            </small>
             {#if filteredAudienceUsers.length === 0}
               <p class="detail-empty">No stargazers match that search.</p>
             {/if}
@@ -534,7 +584,9 @@
               </div>
             </div>
           {:else}
-            <p class="detail-empty">GitHub is preparing code-frequency stats. ReleaseBar will refresh this panel.</p>
+            <p class="detail-empty">
+              GitHub is preparing code-frequency stats. ReleaseBar will refresh this panel.
+            </p>
           {/if}
         </section>
       {/if}

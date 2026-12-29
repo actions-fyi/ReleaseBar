@@ -134,7 +134,9 @@
       aria-pressed={sortKey === "release"}
       onclick={() => setSort("release")}
     >
-      <span>{numberFormat.format(visibleProjects.filter((project) => project.releaseDate).length)}</span>
+      <span>
+        {numberFormat.format(visibleProjects.filter((project) => project.releaseDate).length)}
+      </span>
       <small>released</small>
     </button>
     <button
@@ -172,7 +174,11 @@
     </button>
   {/each}
   <label class="dev-toggle">
-    <input type="checkbox" checked={devMode} onchange={(event) => setDevMode((event.currentTarget as HTMLInputElement).checked)} />
+    <input
+      type="checkbox"
+      checked={devMode}
+      onchange={(event) => setDevMode((event.currentTarget as HTMLInputElement).checked)}
+    />
     <span>dev</span>
   </label>
 </nav>
@@ -204,7 +210,10 @@
       <div class="error-state">
         <span class="loading-kicker">dashboard unavailable</span>
         <strong>{errorMessage}</strong>
-        <small>Unknown owners, cold caches, and GitHub rate limits can all land here. Connecting GitHub gives ReleaseBar dedicated App quota for dashboards you can access.</small>
+        <small>
+          Unknown owners, cold caches, and GitHub rate limits can all land here. Connecting GitHub
+          gives ReleaseBar dedicated App quota for dashboards you can access.
+        </small>
         {#if !rateLimitHit && (auth?.configured || auth?.quotaConfigured) && !auth.user}
           <button type="button" onclick={primaryAuthAction}>{primaryAuthLabel(auth)}</button>
         {/if}
@@ -252,146 +261,168 @@
             </small>
           {/if}
         </div>
-        {/if}
+      {/if}
       {#each filteredProjects as project (project.fullName)}
-      <div
-        class="project"
-        data-freshness={project.freshness}
-        role="link"
-        tabindex="0"
-        aria-label={`${project.fullName}: ${attentionText(project)}`}
-        onclick={(event) => rowClick(event, project.fullName)}
-        onkeydown={(event) => rowKeydown(event, project.fullName)}
-      >
-        <div class="repo-cell">
-          <div class="repo-title">
-            {#if showProjectOwnerAvatars}
-              <a
-                class="row-owner-avatar-link"
-                href={ownerDashboardPath(project.owner)}
-                title={`Open @${project.owner} dashboard`}
-                aria-label={`Open @${project.owner} dashboard`}
-              >
-                <img
-                  class="row-owner-avatar"
-                  src={projectOwnerAvatarUrl(project)}
-                  alt=""
-                  width="28"
-                  height="28"
-                  loading="lazy"
-                />
-              </a>
+        <div
+          class="project"
+          data-freshness={project.freshness}
+          role="link"
+          tabindex="0"
+          aria-label={`${project.fullName}: ${attentionText(project)}`}
+          onclick={(event) => rowClick(event, project.fullName)}
+          onkeydown={(event) => rowKeydown(event, project.fullName)}
+        >
+          <div class="repo-cell">
+            <div class="repo-title">
+              {#if showProjectOwnerAvatars}
+                <a
+                  class="row-owner-avatar-link"
+                  href={ownerDashboardPath(project.owner)}
+                  title={`Open @${project.owner} dashboard`}
+                  aria-label={`Open @${project.owner} dashboard`}
+                >
+                  <img
+                    class="row-owner-avatar"
+                    src={projectOwnerAvatarUrl(project)}
+                    alt=""
+                    width="28"
+                    height="28"
+                    loading="lazy"
+                  />
+                </a>
+              {/if}
+              <span class="repo-name-line">
+                <a
+                  class="owner-link"
+                  href={ownerDashboardPath(project.owner)}
+                  title={`Open @${project.owner} dashboard`}
+                >
+                  {project.owner}
+                </a>
+                <span class="repo-separator" aria-hidden="true">/</span>
+                <a
+                  class="repo-link"
+                  href={repoDetailPath(project.fullName)}
+                  title="Open repo detail"
+                >
+                  {project.name}
+                </a>
+              </span>
+            </div>
+            <p class="description">{project.description || "no description"}</p>
+            <div class="tags">
+              {#if project.language}
+                <button
+                  class="tag tag-button"
+                  class:active={activeLanguage(project.language)}
+                  type="button"
+                  aria-pressed={activeLanguage(project.language)}
+                  title={`Filter by ${project.language}`}
+                  onclick={() => toggleLanguageFilter(project.language ?? "")}
+                >
+                  {project.language}
+                </button>
+              {/if}
+              {#each (project.topics ?? []).slice(0, 4) as topic}
+                <button
+                  class="tag tag-button"
+                  class:active={query.trim().toLowerCase() === topic.toLowerCase()}
+                  type="button"
+                  aria-pressed={query.trim().toLowerCase() === topic.toLowerCase()}
+                  title={`Search ${topic}`}
+                  onclick={() => setTopicSearch(topic)}
+                >
+                  {topic}
+                </button>
+              {/each}
+              {#if project.archived}<span class="tag muted">archived</span>{/if}
+              <span class="tag">{project.freshness}</span>
+            </div>
+            {#if releaseDebtText(project)}
+              <p class="attention-reasons">
+                <span>needs attention</span>
+                {releaseDebtText(project)}
+              </p>
             {/if}
-            <span class="repo-name-line">
-              <a class="owner-link" href={ownerDashboardPath(project.owner)} title={`Open @${project.owner} dashboard`}>
-                {project.owner}
-              </a>
-              <span class="repo-separator" aria-hidden="true">/</span>
-              <a class="repo-link" href={repoDetailPath(project.fullName)} title="Open repo detail">
-                {project.name}
-              </a>
-            </span>
           </div>
-          <p class="description">{project.description || "no description"}</p>
-          <div class="tags">
-            {#if project.language}
-              <button
-                class="tag tag-button"
-                class:active={activeLanguage(project.language)}
-                type="button"
-                aria-pressed={activeLanguage(project.language)}
-                title={`Filter by ${project.language}`}
-                onclick={() => toggleLanguageFilter(project.language ?? "")}
-              >
-                {project.language}
-              </button>
+          <div class="stars-cell">
+            <strong>{numberFormat.format(project.stars)}</strong>
+          </div>
+          <div class="release-cell">
+            {#if isRepositorySearchProject(project)}
+              <strong>repo search</strong>
+              <a class="release-version" href={repoDetailPath(project.fullName)}>open repo</a>
+              <span class:scan-pending={data?.cache?.progress?.done === false}>
+                {repositorySearchStatus()}
+              </span>
+            {:else}
+              <strong>{absoluteDate(project.releaseDate)}</strong>
+              {#if project.releaseDate}
+                <a
+                  class="release-version external-link"
+                  href={project.releaseUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`Open release ${project.version}`}
+                >
+                  {project.version}
+                </a>
+              {:else}
+                <a
+                  class="release-version"
+                  href={repoDetailPath(project.fullName)}
+                  title="Open repo detail"
+                >
+                  open repo
+                </a>
+              {/if}
+              <span>{relativeDate(project.releaseDate)}</span>
             {/if}
-            {#each (project.topics ?? []).slice(0, 4) as topic}
-              <button
-                class="tag tag-button"
-                class:active={query.trim().toLowerCase() === topic.toLowerCase()}
-                type="button"
-                aria-pressed={query.trim().toLowerCase() === topic.toLowerCase()}
-                title={`Search ${topic}`}
-                onclick={() => setTopicSearch(topic)}
-              >
-                {topic}
-              </button>
-            {/each}
-            {#if project.archived}<span class="tag muted">archived</span>{/if}
-            <span class="tag">{project.freshness}</span>
           </div>
-          {#if releaseDebtText(project)}
-            <p class="attention-reasons">
-              <span>needs attention</span>
-              {releaseDebtText(project)}
-            </p>
-          {/if}
-        </div>
-        <div class="stars-cell">
-          <strong>{numberFormat.format(project.stars)}</strong>
-        </div>
-        <div class="release-cell">
-          {#if isRepositorySearchProject(project)}
-            <strong>repo search</strong>
-            <a class="release-version" href={repoDetailPath(project.fullName)}>
-              open repo
-            </a>
-            <span class:scan-pending={data?.cache?.progress?.done === false}>
-              {repositorySearchStatus()}
-            </span>
-          {:else}
-            <strong>{absoluteDate(project.releaseDate)}</strong>
-            {#if project.releaseDate}
-              <a
-                class="release-version external-link"
-                href={project.releaseUrl}
-                target="_blank"
-                rel="noreferrer"
-                title={`Open release ${project.version}`}
-              >
-                {project.version}
+          <div
+            class="since-cell"
+            class:muted={!project.compareUrl || project.commitsSinceRelease === null}
+          >
+            {#if project.compareUrl && project.commitsSinceRelease !== null}
+              <a class="external-link" href={project.compareUrl} target="_blank" rel="noreferrer">
+                {project.commitsSinceRelease}
               </a>
             {:else}
-              <a class="release-version" href={repoDetailPath(project.fullName)} title="Open repo detail">
-                open repo
-              </a>
+              n/a
             {/if}
-            <span>{relativeDate(project.releaseDate)}</span>
-          {/if}
-        </div>
-        <div class="since-cell" class:muted={!project.compareUrl || project.commitsSinceRelease === null}>
-          {#if project.compareUrl && project.commitsSinceRelease !== null}
-            <a class="external-link" href={project.compareUrl} target="_blank" rel="noreferrer">
-              {project.commitsSinceRelease}
+          </div>
+          <div class="activity-cell">
+            <strong>{relativeDate(project.latestCommitDate || project.pushedAt)}</strong>
+            <span>{project.latestCommitSha || project.defaultBranch}</span>
+          </div>
+          <div class="issues-cell dev-only">
+            <a class="external-link" href={project.issuesUrl} target="_blank" rel="noreferrer">
+              {countLabel(project.openIssues)}
             </a>
-          {:else}
-            n/a
-          {/if}
+          </div>
+          <div class="prs-cell dev-only">
+            <a
+              class="external-link"
+              href={project.pullRequestsUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {countLabel(project.openPullRequests)}
+            </a>
+          </div>
+          <div class="ci-cell dev-only" data-ci={project.ciState}>
+            {#if project.ciUrl}
+              <a class="external-link" href={project.ciUrl} target="_blank" rel="noreferrer">
+                {ciLabel(project)}
+              </a>
+            {:else}
+              {ciLabel(project)}
+            {/if}
+            {#if project.ciWorkflow || project.ciRunDate}
+              <span>{project.ciWorkflow || relativeDate(project.ciRunDate)}</span>
+            {/if}
+          </div>
         </div>
-        <div class="activity-cell">
-          <strong>{relativeDate(project.latestCommitDate || project.pushedAt)}</strong>
-          <span>{project.latestCommitSha || project.defaultBranch}</span>
-        </div>
-        <div class="issues-cell dev-only">
-          <a class="external-link" href={project.issuesUrl} target="_blank" rel="noreferrer">{countLabel(project.openIssues)}</a>
-        </div>
-        <div class="prs-cell dev-only">
-          <a class="external-link" href={project.pullRequestsUrl} target="_blank" rel="noreferrer">
-            {countLabel(project.openPullRequests)}
-          </a>
-        </div>
-        <div class="ci-cell dev-only" data-ci={project.ciState}>
-          {#if project.ciUrl}
-            <a class="external-link" href={project.ciUrl} target="_blank" rel="noreferrer">{ciLabel(project)}</a>
-          {:else}
-            {ciLabel(project)}
-          {/if}
-          {#if project.ciWorkflow || project.ciRunDate}
-            <span>{project.ciWorkflow || relativeDate(project.ciRunDate)}</span>
-          {/if}
-        </div>
-      </div>
       {/each}
     {/if}
   </div>

@@ -108,12 +108,11 @@
           <button type="button" disabled={profileSaving} onclick={savePublicDefault}>
             save default
           </button>
-          <button type="button" disabled={profileSaving} onclick={resetPublicDefault}>
-            reset
-          </button>
+          <button type="button" disabled={profileSaving} onclick={resetPublicDefault}>reset</button>
         </div>
         <p class="profile-status">
-          {profileMessage || "Save custom sources and visibility as the public default for this route."}
+          {profileMessage ||
+            "Save custom sources and visibility as the public default for this route."}
         </p>
       {/if}
     </div>
@@ -126,7 +125,8 @@
               type="checkbox"
               checked={!hiddenOwners.has(owner)}
               onchange={(event) =>
-                toggleOwner(owner, (event.currentTarget as HTMLInputElement).checked)}
+                toggleOwner(owner, (event.currentTarget as HTMLInputElement).checked)
+              }
             />
             <span>@{owner}</span>
           </label>
@@ -142,7 +142,8 @@
               type="checkbox"
               checked={!hiddenRepos.has(project.fullName.toLowerCase())}
               onchange={(event) =>
-                toggleRepo(project.fullName, (event.currentTarget as HTMLInputElement).checked)}
+                toggleRepo(project.fullName, (event.currentTarget as HTMLInputElement).checked)
+              }
             />
             <span>{project.fullName}</span>
           </label>

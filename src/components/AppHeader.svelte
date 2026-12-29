@@ -102,9 +102,7 @@
     <p class="subtitle">
       {#if subtitleOwner}
         Release freshness for
-        <a class="subtitle-link" href={ownerDashboardPath(subtitleOwner)}>
-          @{subtitleOwner}</a
-        >.
+        <a class="subtitle-link" href={ownerDashboardPath(subtitleOwner)}>@{subtitleOwner}</a>.
       {:else}
         {subtitle}
       {/if}
@@ -112,9 +110,30 @@
     {#if repoActionUrl}
       <nav class="repo-actions" aria-label="Repository links">
         <a class="external-link" href={repoActionUrl} target="_blank" rel="noreferrer">GitHub</a>
-        <a class="external-link" href={`${repoActionUrl}/releases`} target="_blank" rel="noreferrer">Releases</a>
-        <a class="external-link" href={repoDetail?.project.issuesUrl ?? `${repoActionUrl}/issues`} target="_blank" rel="noreferrer">Issues</a>
-        <a class="external-link" href={repoDetail?.project.pullRequestsUrl ?? `${repoActionUrl}/pulls`} target="_blank" rel="noreferrer">PRs</a>
+        <a
+          class="external-link"
+          href={`${repoActionUrl}/releases`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Releases
+        </a>
+        <a
+          class="external-link"
+          href={repoDetail?.project.issuesUrl ?? `${repoActionUrl}/issues`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Issues
+        </a>
+        <a
+          class="external-link"
+          href={repoDetail?.project.pullRequestsUrl ?? `${repoActionUrl}/pulls`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          PRs
+        </a>
       </nav>
     {/if}
   </div>
@@ -140,7 +159,17 @@
         aria-label="Refresh dashboard"
         title="Refresh dashboard"
       >
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <path d="M21 12a9 9 0 0 1-15.2 6.5" />
           <path d="M3 12A9 9 0 0 1 18.2 5.5" />
           <path d="M18 2v4h-4" />
@@ -157,13 +186,35 @@
       title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
     >
       {#if theme === "dark"}
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
         </svg>
       {:else}
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          <path
+            d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+          />
         </svg>
       {/if}
     </button>
@@ -171,7 +222,14 @@
     {#if auth?.user}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger class="account-button">
-          <img class="account-avatar" src={auth.user.avatarUrl} alt="" width="24" height="24" loading="lazy" />
+          <img
+            class="account-avatar"
+            src={auth.user.avatarUrl}
+            alt=""
+            width="24"
+            height="24"
+            loading="lazy"
+          />
           <span class="account-label">@{auth.user.login}</span>
           <span class="account-caret" aria-hidden="true"></span>
         </DropdownMenu.Trigger>
