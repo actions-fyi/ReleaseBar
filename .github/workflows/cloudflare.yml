@@ -21,4 +21,4 @@ jobs:
     # What the jobs of _cloudflare.yml declare; a called job can't get more.
     permissions:
       contents: read # Read cloudflare.config.ts and check the repository out
-    uses: actions-fyi/shared-workflows/.github/workflows/_cloudflare.yml@v18.0.1
+    uses: actions-fyi/shared-workflows/.github/workflows/_cloudflare.yml@v18.1.0
